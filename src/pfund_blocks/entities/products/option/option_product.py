@@ -17,6 +17,12 @@ class OptionProduct(BaseProduct):
     expiration: date
     strike_price: Decimal = Field(ge=0)
     option_type: OptionType
+    multiplier: Decimal = Field(
+        default=Decimal(1),
+        gt=0,
+        allow_inf_nan=False,
+        description="Base units per contract, inverse options included, e.g. 100 shares per equity option, 1 BTC per Deribit option.",
+    )
     # SerializeAsAny so that to_dict() keeps the subclass fields, e.g. the expiration of a future
     underlying: SerializeAsAny[BaseProduct] | None = Field(
         default=None,

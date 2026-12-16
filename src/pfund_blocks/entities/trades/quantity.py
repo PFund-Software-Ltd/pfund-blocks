@@ -76,16 +76,22 @@ class Quantity(Decimal):
             multiplier = Decimal(1)
         return multiplier
 
+    @staticmethod
+    def _is_quote_denominated(product: BaseProduct) -> bool:
+        # an inverse option (e.g. Deribit's BTC options) only has its premium in the base currency,
+        # its contract size is still in base units (1 BTC), so it converts like a linear contract
+        return product.is_inverse() and not product.is_option()
+
     def to_base(self, product: BaseProduct, price: Decimal) -> Decimal:
         """Convert this quantity into base-asset units.
 
         Normalizes the raw, venue-native quantity into the amount of the underlying
         base asset, so linear and inverse contracts become directly comparable.
 
-        The product's `multiplier` is how many base-asset units one contract is
-        worth (e.g. one S&P 500 future is worth 50 index units, so multiplier=50;
-        2 contracts -> 100 base units). It defaults to 1 for products without a
-        multiplier (e.g. spot).
+        The multiplier is base units per linear contract or quote units per
+        inverse contract. It defaults to 1 for products without a multiplier.
+        Options always use the linear formula, inverse ones included, since their
+        contract size is in base units (e.g. 1 BTC per Deribit option).
 
         Formula:
             Linear:  base = quantity * multiplier          (price is ignored)
@@ -108,7 +114,7 @@ class Quantity(Decimal):
             `base * price` and with P&L via `base * price_change`.
         """
         multiplier = self._get_multiplier(product)
-        price = price if product.is_inverse() else Decimal(1)
+        price = price if self._is_quote_denominated(product) else Decimal(1)
         return self * multiplier / price
 
     def to_quote(self, product: BaseProduct, price: Decimal) -> Decimal:
@@ -118,10 +124,10 @@ class Quantity(Decimal):
         currency, so linear and inverse contracts become directly comparable.
         Mirrors `to_base`: the two always reconcile via `quote = base * price`.
 
-        The product's `multiplier` is how many base-asset units one contract is
-        worth (e.g. one S&P 500 future is worth 50 index units, so multiplier=50;
-        2 contracts -> 100 base units). It defaults to 1 for products without a
-        multiplier (e.g. spot).
+        The multiplier is base units per linear contract or quote units per
+        inverse contract. It defaults to 1 for products without a multiplier.
+        Options always use the linear formula, inverse ones included, since their
+        contract size is in base units (e.g. 1 BTC per Deribit option).
 
         Formula:
             Linear:  quote = quantity * multiplier * price  (linear contracts are
@@ -145,5 +151,5 @@ class Quantity(Decimal):
             `quote / price` and equals `to_base(...) * price`.
         """
         multiplier = self._get_multiplier(product)
-        price = Decimal(1) if product.is_inverse() else price
+        price = Decimal(1) if self._is_quote_denominated(product) else price
         return self * multiplier * price

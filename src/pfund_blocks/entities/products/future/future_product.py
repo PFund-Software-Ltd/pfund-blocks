@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from pydantic import Field, SerializeAsAny
 
@@ -7,7 +8,14 @@ from pfund_blocks.enums.month_code import FutureMonthCode
 
 
 class BaseFutureProduct(BaseProduct):
-    """Common base of dated futures and perpetuals, e.g. for later margin/contract size fields."""
+    """Common base of dated futures and perpetuals."""
+
+    multiplier: Decimal = Field(
+        default=Decimal(1),
+        gt=0,
+        allow_inf_nan=False,
+        description="Base units per linear contract or quote units per inverse contract.",
+    )
 
     # SerializeAsAny so that to_dict() keeps the subclass fields, e.g. an index's or a future's specs
     underlying: SerializeAsAny[BaseProduct] | None = Field(

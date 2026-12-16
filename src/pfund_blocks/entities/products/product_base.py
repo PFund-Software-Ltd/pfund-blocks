@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, NamedTuple, Self
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Self
 
 if TYPE_CHECKING:
     from pfund_blocks.adapters.adapter_base import BaseAdapter
@@ -110,6 +110,13 @@ class BaseProduct(BaseModel):
     quote = quote_asset
 
     @property
+    def settlement_currency(self) -> str:
+        """Use the venue's settlement currency when available, otherwise infer it from the contract."""
+        if self.market and self.market.settlement_currency:
+            return self.market.settlement_currency
+        return self.base_asset if self.is_inverse() else self.quote_asset
+
+    @property
     def asset_pair(self) -> str:
         return self.basis.asset_pair
 
@@ -139,18 +146,28 @@ class BaseProduct(BaseModel):
 
     @property
     def specs(self) -> dict[str, Any]:
-        """Specifications that make a product unique, e.g. for options, strike_price, expiration etc."""
+        """The fields a product class adds on top of BaseProduct, e.g. for options, strike_price, expiration etc.
+
+        Most of them make a product unique, except the ones in _NON_IDENTITY_FIELDS, e.g. multiplier.
+        """
         return {
             field_name: getattr(self, field_name)
             for field_name in sorted(self.get_allowed_specs())
         }
 
-    # market is excluded from equality and hashing: the same product with or without its market
-    # (or before/after e.g. a tick size change) is still the same product
+    # excluded from equality and hashing, they describe the product but do not identify it:
+    # - market: the same product with or without its market (or before/after e.g. a tick size change)
+    # - multiplier: the same contract whether or not its multiplier is known (default 1)
+    _NON_IDENTITY_FIELDS: ClassVar[frozenset[str]] = frozenset({"market", "multiplier"})
+
     def _identity(self) -> tuple[Any, ...]:
         return (
             type(self),
-            *(value for field, value in self.__dict__.items() if field != "market"),
+            *(
+                value
+                for field, value in self.__dict__.items()
+                if field not in self._NON_IDENTITY_FIELDS
+            ),
         )
 
     def __eq__(self, other: object) -> bool:

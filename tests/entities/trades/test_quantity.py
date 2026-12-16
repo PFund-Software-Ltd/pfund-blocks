@@ -129,6 +129,14 @@ class TestConversion:
         assert quantity.to_base(product, Decimal("5000")) == Decimal("100")
         assert quantity.to_quote(product, Decimal("5000")) == Decimal("500000")
 
+    def test_inverse_option_converts_like_linear(self):
+        # e.g. a Deribit BTC option: premium in BTC, but 1 contract is still 1 BTC
+        product = create_product("BTC_USD_OPTION-CRYPTO-INVERSE")
+        assert product.is_inverse()
+        quantity = Quantity("2")
+        assert quantity.to_base(product, Decimal("100")) == Decimal("2")
+        assert quantity.to_quote(product, Decimal("100")) == Decimal("200")
+
     def test_short_quantity_keeps_sign(self):
         product = create_product("BTC_USDT_PERP")
         assert Quantity("-2").to_quote(product, Decimal("100")) == Decimal("-200")

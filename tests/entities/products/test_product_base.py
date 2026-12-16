@@ -5,6 +5,7 @@ import pytest
 
 from pfund_blocks.adapters.adapter_base import BaseAdapter
 from pfund_blocks.entities.products.future import PerpetualProduct
+from pfund_blocks.entities.products.option import OptionProduct
 from pfund_blocks.entities.products.product_base import BaseProduct, ProductKey
 from pfund_blocks.entities.products.product_basis import ProductBasis
 from pfund_blocks.entities.products.product_type import ProductType
@@ -284,3 +285,71 @@ class TestPredicates:
         assert create("EUR_USD_FX").is_fx()
         assert not create("BTC_USDT_CRYPTO").is_perp()
         assert not create("BTC_USDT_CRYPTO").is_fx()
+
+
+class TestContractTerms:
+    def test_linear_defaults(self):
+        product = PerpetualProduct.model_validate(
+            {"source": "BYBIT", "basis": "BTC_USDT_PERP"}
+        )
+        assert product.multiplier == 1
+        assert product.settlement_currency == "USDT"
+
+    def test_inverse_round_trip(self):
+        product = PerpetualProduct.model_validate(
+            {"source": "BYBIT", "basis": "BTC_USD_IPERP", "multiplier": "100"}
+        )
+        restored = PerpetualProduct.model_validate_json(product.to_json())
+        assert restored.multiplier == 100
+        assert restored.settlement_currency == "BTC"
+
+    def test_market_overrides_default(self):
+        product = PerpetualProduct.model_validate(
+            {
+                "source": "TEST",
+                "basis": "BTC_USD_PERP",
+                "market": {
+                    "symbol": "BTCUSD",
+                    "product_type": "PERP",
+                    "base_asset": "BTC",
+                    "quote_asset": "USD",
+                    "settlement_currency": "USDC",
+                },
+            }
+        )
+        assert product.settlement_currency == "USDC"
+
+    @pytest.mark.parametrize("value", ["0", "-1", "NaN", "Infinity"])
+    def test_invalid_multiplier(self, value):
+        with pytest.raises(pydantic.ValidationError, match="multiplier"):
+            PerpetualProduct.model_validate(
+                {"source": "TEST", "basis": "BTC_USD_IPERP", "multiplier": value}
+            )
+
+    def test_multiplier_not_in_identity(self):
+        # the same contract whether or not its multiplier is known
+        default = PerpetualProduct.model_validate(
+            {"source": "BYBIT", "basis": "BTC_USD_IPERP"}
+        )
+        loaded = PerpetualProduct.model_validate(
+            {"source": "BYBIT", "basis": "BTC_USD_IPERP", "multiplier": "100"}
+        )
+        assert default == loaded
+        assert hash(default) == hash(loaded)
+        assert {default: 1}[loaded] == 1
+
+    def test_option_multiplier(self):
+        specs = {
+            "expiration": "2024-12-13",
+            "strike_price": "75",
+            "option_type": "CALL",
+        }
+        default = OptionProduct.model_validate(
+            {"source": "IBKR", "basis": "TSLA_USD_OPT", **specs}
+        )
+        loaded = OptionProduct.model_validate(
+            {"source": "IBKR", "basis": "TSLA_USD_OPT", "multiplier": "100", **specs}
+        )
+        assert default.multiplier == 1
+        assert loaded.multiplier == 100
+        assert default == loaded
