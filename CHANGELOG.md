@@ -1,3 +1,14 @@
+## [0.0.8](https://github.com/PFund-Software-Ltd/pfund-blocks/compare/v0.0.7...v0.0.8) - 2026-12-17
+
+### 🚀 Features
+
+- *(products)* Raise TypeError for unknown product specs in create_product()
+- *(products)* Add contract multiplier to futures and options
+
+### 💼 Other
+
+- *(deps)* Bump dependencies and pixi to 0.86.0
+
 ## [0.0.7](https://github.com/PFund-Software-Ltd/pfund-blocks/compare/v0.0.6...v0.0.7) - 2026-11-22
 
 ### 🚀 Features
