@@ -17,7 +17,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "afterpython>=0.5.6",
+    "afterpython>=0.6.0",
 ]
 
 [project.urls]
