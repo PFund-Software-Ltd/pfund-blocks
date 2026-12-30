@@ -222,6 +222,10 @@ __marimo__/
 # local stuff
 **/.local/
 
+# symlink to the trading venues' repos in ../pfund/venues
+# NOTE: no trailing slash, git treats a symlink as a file
+/venues
+
 # vscode settings
 **/.vscode/
 

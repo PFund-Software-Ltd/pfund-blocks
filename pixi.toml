@@ -22,8 +22,8 @@ depends-on = [
 [dependencies]
 
 [pypi-dependencies]
-python-dotenv = ">=1.2.4"
-httpx2 = { version = ">=2.18.1", extras = ["http2"] }
+python-dotenv = ">=1.2.5"
+httpx2 = { version = ">=2.18.4", extras = ["http2"] }
 websockets = ">=17.4.0"
 msgspec = ">=0.23.0"
 pydantic = ">=2.14.4"
@@ -42,7 +42,7 @@ scripts = ["scripts/link-venv.sh"]
 
 [feature.dev.pypi-dependencies]
 pfund-blocks = { path = ".", editable = true }
-afterpython = ">=0.6.0"
+afterpython = ">=0.6.1"
 
 [feature.test.pypi-dependencies]
 pfund-blocks = { path = ".", editable = true }

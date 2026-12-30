@@ -8,8 +8,8 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "python-dotenv>=1.2.4",
-    "httpx2[http2]>=2.18.1",
+    "python-dotenv>=1.2.5",
+    "httpx2[http2]>=2.18.4",
     "websockets>=17.4.0",
     "msgspec>=0.23.0",
     "pydantic>=2.14.4",
@@ -17,7 +17,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "afterpython>=0.6.0",
+    "afterpython>=0.6.1",
 ]
 
 [project.urls]
@@ -26,7 +26,7 @@ repository = "https://github.com/PFund-Software-Ltd/pfund-blocks"
 # documentation = ""
 
 [build-system]
-requires = ["uv_build>=0.13.16,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.uv]
@@ -40,3 +40,6 @@ module-root = "src"
 
 [tool.ruff]
 extend = "afterpython/ruff.toml"
+
+[tool.pytest]
+testpaths = ["tests"]
